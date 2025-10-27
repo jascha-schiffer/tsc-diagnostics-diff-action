@@ -33978,10 +33978,10 @@ async function fetch(token, branch, additionalGitOptions = [], ...options) {
     return cmd(additionalGitOptions, ...args);
 }
 
-async function buildDefaultCommand(packageManager, directory, extended) {
-    const prefix = (await execExports.getExecOutput(`cd ${directory} && ${packageManager} prefix`)).stdout.trim();
+async function buildDefaultCommand(packageManager, extended) {
+    const prefix = (await execExports.getExecOutput(`${packageManager} prefix`)).stdout.trim();
     const tsc = `${prefix}/node_modules/.bin/tsc`;
-    coreExports.debug(`tsc: ${tsc}, bin: ${prefix}, directory: ${directory}`);
+    coreExports.debug(`tsc: ${tsc}, bin: ${prefix}`);
     return `${tsc} ${extended ? '--extendedDiagnostics' : '--diagnostics'} --incremental false`;
 }
 
@@ -34114,8 +34114,8 @@ async function run() {
         const packageManager = await detect();
         coreExports.debug(`package manager: ${packageManager}`);
         const command = customCommand ??
-            (await buildDefaultCommand(packageManager, directory, extended));
-        const newResult = await execExports.getExecOutput(command);
+            (await buildDefaultCommand(packageManager, extended));
+        const newResult = await execExports.getExecOutput(command, [], { cwd: directory });
         if (!newResult.stdout.includes('Check time') && customCommand) {
             throw new Error(`Custom command '${customCommand}' does not output '--extendedDiagnostics' or '--diagnostics' flag. Please add it to your command.`);
         }

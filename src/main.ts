@@ -26,13 +26,9 @@ export async function run(): Promise<void> {
 
     const command =
       customCommand ??
-      (await typescriptUtils.buildDefaultCommand(
-        packageManager,
-        directory,
-        extended
-      ))
+      (await typescriptUtils.buildDefaultCommand(packageManager, extended))
 
-    const newResult = await exec.getExecOutput(command)
+    const newResult = await exec.getExecOutput(command, [], { cwd: directory })
     if (!newResult.stdout.includes('Check time') && customCommand) {
       throw new Error(
         `Custom command '${customCommand}' does not output '--extendedDiagnostics' or '--diagnostics' flag. Please add it to your command.`
