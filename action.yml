@@ -1,24 +1,43 @@
-name: The name of your action here
-description: Provide a description here
-author: Your name or organization here
+name: TSC Diagnostics Reporter
+description: Compares TypeScript typechecking performance
+author: Jascha Schiffer <https://github.com/jascha-schiffer>
 
 # Add your action's branding here. This will appear on the GitHub Marketplace.
 branding:
-  icon: heart
-  color: red
+  icon: activity
+  color: gray-dark
 
 # Define your inputs here.
 inputs:
-  milliseconds:
-    description: Your input description here
-    required: true
-    default: '1000'
-
-# Define your outputs here.
-outputs:
-  time:
-    description: Your output description here
-
+  base-branch:
+    required: false
+    description: 'Branch that the actions should use to compare TSC performance'
+    default: 'main'
+  custom-command:
+    required: false
+    description:
+      'Allows to override the default type check command. Example: yarn
+      typecheck. Your custom commant should print either --diagnostics or
+      --extendedDiagnostics output'
+  directory:
+    required: false
+    description:
+      'Perform the check for the directory instead of the repository root'
+  leave-comment:
+    required: false
+    description:
+      'Indicates whether the action should leave a comment on a PR. Enabling
+      this requires providing the github-token input'
+    default: 'false'
+  github-token:
+    required: false
+    description: 'GitHub API token. Necessary to leave comments on your PRs'
+  extended:
+    required: false
+    description:
+      'Indicates whether the actions should use --extendedDiagnostics over
+      --diagnostics'
+    default: 'false'
 runs:
   using: node24
   main: dist/index.js

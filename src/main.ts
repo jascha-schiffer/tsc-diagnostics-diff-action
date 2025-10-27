@@ -1,27 +1,81 @@
 import * as core from '@actions/core'
-import { wait } from './wait.js'
+import * as exec from '@actions/exec'
+import { detect } from 'detect-package-manager'
 
-/**
- * The main function for the action.
- *
- * @returns Resolves when the action is complete.
- */
+import * as gitUtils from './utils/git.js'
+import * as typescriptUtils from './utils/typescript.js'
+import * as markdownUtils from './utils/markdown.js'
+import * as githubUtils from './utils/github.js'
+
 export async function run(): Promise<void> {
+  core.info('Starting...')
+
+  const baseBranch = core.getInput('base-branch') || 'main'
+  const threshold = parseInt(core.getInput('threshold'), 10) || 300 // ms
+  const customCommand = core.getInput('custom-command') || undefined
+  const directory = core.getInput('directory') || '.'
+  const extended = core.getBooleanInput('extended')
+
+  const shouldLeaveComment = core.getBooleanInput('leave-comment')
+  const githubToken: string | undefined =
+    core.getInput('github-token') || undefined
+
   try {
-    const ms: string = core.getInput('milliseconds')
+    const packageManager = await detect()
+    core.debug(`package manager: ${packageManager}`)
 
-    // Debug logs are only output if the `ACTIONS_STEP_DEBUG` secret is true
-    core.debug(`Waiting ${ms} milliseconds ...`)
+    const command =
+      customCommand ??
+      (await typescriptUtils.buildDefaultCommand(
+        packageManager,
+        directory,
+        extended
+      ))
 
-    // Log the current timestamp, wait, then log the new timestamp
-    core.debug(new Date().toTimeString())
-    await wait(parseInt(ms, 10))
-    core.debug(new Date().toTimeString())
+    const newResult = await exec.getExecOutput(command)
+    if (!newResult.stdout.includes('Check time') && customCommand) {
+      throw new Error(
+        `Custom command '${customCommand}' does not output '--extendedDiagnostics' or '--diagnostics' flag. Please add it to your command.`
+      )
+    }
 
-    // Set outputs for other workflow steps to use
-    core.setOutput('time', new Date().toTimeString())
+    await gitUtils.fetch(githubToken, baseBranch)
+    await gitUtils.cmd([], 'checkout', baseBranch)
+
+    core.debug(`installing dependencies with ${packageManager}`)
+    if (packageManager === 'yarn') {
+      await exec.exec('yarn')
+    } else if (packageManager === 'npm') {
+      await exec.exec('npm', ['install'])
+    } else if (packageManager === 'pnpm') {
+      await exec.exec('pnpm', ['install'])
+    } else {
+      throw new Error(
+        `Package manager ${packageManager} is not supported. Please use yarn, npm or pnpm`
+      )
+    }
+
+    const previousResult = await exec.getExecOutput(command)
+
+    const diff = markdownUtils.compareDiagnostics(
+      previousResult.stdout,
+      newResult.stdout,
+      threshold,
+      extended
+    )
+
+    core.info(diff)
+    if (shouldLeaveComment) {
+      if (!githubToken) {
+        throw new Error(
+          `'github-token' is not set. Please give API token to send commit comment`
+        )
+      }
+      await githubUtils.leaveComment(diff, githubToken, extended)
+    }
+
+    core.info('Finished!')
   } catch (error) {
-    // Fail the workflow run if an error occurs
     if (error instanceof Error) core.setFailed(error.message)
   }
 }
