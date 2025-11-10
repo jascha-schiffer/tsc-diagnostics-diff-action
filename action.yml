@@ -38,6 +38,9 @@ inputs:
       'Indicates whether the actions should use --extendedDiagnostics over
       --diagnostics'
     default: 'false'
+  node-options:
+    required: false
+    description: 'NODE_OPTIONS to pass'
 runs:
   using: node24
   main: dist/index.js

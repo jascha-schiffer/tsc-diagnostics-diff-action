@@ -14,6 +14,7 @@ export async function run(): Promise<void> {
   const threshold = parseInt(core.getInput('threshold'), 10) || 300 // ms
   const customCommand = core.getInput('custom-command') || undefined
   const directory = core.getInput('directory') || '.'
+  const nodeOptions = core.getInput('node-options') || undefined
   const extended = core.getBooleanInput('extended')
 
   const shouldLeaveComment = core.getBooleanInput('leave-comment')
@@ -28,7 +29,10 @@ export async function run(): Promise<void> {
       customCommand ??
       (await typescriptUtils.buildDefaultCommand(packageManager, extended))
 
-    const newResult = await exec.getExecOutput(command, [], { cwd: directory })
+    const newResult = await exec.getExecOutput(command, [], {
+      cwd: directory,
+      env: { NODE_OPTIONS: nodeOptions ?? '' }
+    })
     if (!newResult.stdout.includes('Check time') && customCommand) {
       throw new Error(
         `Custom command '${customCommand}' does not output '--extendedDiagnostics' or '--diagnostics' flag. Please add it to your command.`
