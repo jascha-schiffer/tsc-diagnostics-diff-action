@@ -34019,7 +34019,7 @@ function compareDiagnostics(prev, current, threshold, extended = false) {
     const previousDiagnostics = parseDiagnostics(prev);
     const currentDiagnostics = parseDiagnostics(current);
     coreExports.debug(JSON.stringify(currentDiagnostics));
-    let markdown = `## ${extended ? 'Extended' : ''} Diagnostics Comparison:\n\n`;
+    let markdown = `## ${extended ? 'Extended ' : ''}Diagnostics Comparison:\n\n`;
     markdown += `<details><summary>Click to expand</summary>\n\n`;
     markdown += '| Metric | Previous | New | Status |\n';
     markdown += '| --- | --- | --- | --- |\n';
@@ -34067,7 +34067,8 @@ const getCurrentPRID = () => {
     }
     return pr.number;
 };
-const leaveComment = async (body, token, extended = false) => {
+const commentRegex = new RegExp('## Diagnostics Comparison:', 'gi');
+const leaveComment = async (body, token) => {
     const repoMetadata = getCurrentRepoMetadata();
     const client = githubExports.getOctokit(token);
     const { data: comments } = await client.rest.issues.listComments({
@@ -34076,9 +34077,7 @@ const leaveComment = async (body, token, extended = false) => {
         issue_number: getCurrentPRID()
     });
     const previousComment = comments.find((c) => {
-        return c.body?.includes(extended
-            ? '## Extended Diagnostics Comparison'
-            : '## Diagnostics Comparison');
+        return c.body && commentRegex.test(c.body);
     });
     if (previousComment) {
         coreExports.debug(`Updating comment:\n${body}`);
@@ -34107,6 +34106,7 @@ async function run() {
     const threshold = parseInt(coreExports.getInput('threshold'), 10) || 300; // ms
     const customCommand = coreExports.getInput('custom-command') || undefined;
     const directory = coreExports.getInput('directory') || '.';
+    const nodeOptions = coreExports.getInput('node-options') || undefined;
     const extended = coreExports.getBooleanInput('extended');
     const shouldLeaveComment = coreExports.getBooleanInput('leave-comment');
     const githubToken = coreExports.getInput('github-token') || undefined;
@@ -34115,7 +34115,10 @@ async function run() {
         coreExports.debug(`package manager: ${packageManager}`);
         const command = customCommand ??
             (await buildDefaultCommand(packageManager, extended));
-        const newResult = await execExports.getExecOutput(command, [], { cwd: directory });
+        const newResult = await execExports.getExecOutput(command, [], {
+            cwd: directory,
+            env: { NODE_OPTIONS: nodeOptions ?? '' }
+        });
         if (!newResult.stdout.includes('Check time') && customCommand) {
             throw new Error(`Custom command '${customCommand}' does not output '--extendedDiagnostics' or '--diagnostics' flag. Please add it to your command.`);
         }
@@ -34141,7 +34144,7 @@ async function run() {
             if (!githubToken) {
                 throw new Error(`'github-token' is not set. Please give API token to send commit comment`);
             }
-            await leaveComment(diff, githubToken, extended);
+            await leaveComment(diff, githubToken);
         }
         coreExports.info('Finished!');
     }

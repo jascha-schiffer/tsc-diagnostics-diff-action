@@ -71,7 +71,7 @@ export async function run(): Promise<void> {
           `'github-token' is not set. Please give API token to send commit comment`
         )
       }
-      await githubUtils.leaveComment(diff, githubToken, extended)
+      await githubUtils.leaveComment(diff, githubToken)
     }
 
     core.info('Finished!')

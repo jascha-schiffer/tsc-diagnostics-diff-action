@@ -48,7 +48,7 @@ export function compareDiagnostics(
   const currentDiagnostics = parseDiagnostics(current)
   core.debug(JSON.stringify(currentDiagnostics))
 
-  let markdown = `## ${extended ? 'Extended' : ''} Diagnostics Comparison:\n\n`
+  let markdown = `## ${extended ? 'Extended ' : ''}Diagnostics Comparison:\n\n`
   markdown += `<details><summary>Click to expand</summary>\n\n`
   markdown += '| Metric | Previous | New | Status |\n'
   markdown += '| --- | --- | --- | --- |\n'

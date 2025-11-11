@@ -25,11 +25,9 @@ const getCurrentPRID = () => {
   return pr.number
 }
 
-export const leaveComment = async (
-  body: string,
-  token: string,
-  extended = false
-) => {
+const commentRegex = new RegExp('## Diagnostics Comparison:', 'gi')
+
+export const leaveComment = async (body: string, token: string) => {
   const repoMetadata = getCurrentRepoMetadata()
   const client = github.getOctokit(token)
   const { data: comments } = await client.rest.issues.listComments({
@@ -39,11 +37,7 @@ export const leaveComment = async (
   })
 
   const previousComment = comments.find((c) => {
-    return c.body?.includes(
-      extended
-        ? '## Extended Diagnostics Comparison'
-        : '## Diagnostics Comparison'
-    )
+    return c.body && commentRegex.test(c.body)
   })
 
   if (previousComment) {
